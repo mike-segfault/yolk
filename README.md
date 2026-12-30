@@ -19,7 +19,6 @@ Memory use: approximately 25 KB RAM, 340 KB flash.
 | `uptime` | Shows the time since start. |
 | `clear` | Clears the screen. |
 | `echo <text>` | Shows the text. |
-| `led r\|g\|b\|off` | Sets the RGB LED on the board. |
 | `bright 0-255` | Sets the screen backlight. |
 | `reboot` | Restarts the ESP32. |
 
@@ -39,7 +38,7 @@ If the upload does not start, push and hold the BOOT button on the board when th
 
 - Colors are wrong or the image is bad: in `platformio.ini`, change `ILI9341_2_DRIVER` to `ILI9341_DRIVER`.
 - Colors are inverted: add `-D TFT_INVERSION_ON=1` to `build_flags`.
-- Another screen: change the `TFT_*` pins in `platformio.ini` and the values in `src/board.h`.
+- Another screen: change the `TFT_*` pins in `platformio.ini` and the rotation in `src/board.h`.
 
 ## How to add a command
 

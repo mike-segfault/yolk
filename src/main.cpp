@@ -77,13 +77,6 @@ void cmdUptime(char *) {
 }
 void cmdClear(char *) { clearScreen(); }
 void cmdEcho(char *arg) { out(arg); out("\n"); }
-void cmdLed(char *arg) {  // led r|g|b|off
-  digitalWrite(LED_R, HIGH); digitalWrite(LED_G, HIGH); digitalWrite(LED_B, HIGH);
-  if (!strcmp(arg, "r")) digitalWrite(LED_R, LOW);
-  else if (!strcmp(arg, "g")) digitalWrite(LED_G, LOW);
-  else if (!strcmp(arg, "b")) digitalWrite(LED_B, LOW);
-  else if (strcmp(arg, "off")) out("Usage: led r|g|b|off\n");
-}
 void cmdBright(char *arg) {  // bright 0-255
   if (!*arg) { out("Usage: bright 0-255\n"); return; }
   analogWrite(TFT_BL, constrain(atoi(arg), 0, 255));
@@ -98,7 +91,6 @@ const Cmd cmds[] = {
   {"uptime", cmdUptime, "time since start"},
   {"clear",  cmdClear,  "clear the screen"},
   {"echo",   cmdEcho,   "echo <text>"},
-  {"led",    cmdLed,    "led r|g|b|off"},
   {"bright", cmdBright, "bright 0-255 (backlight)"},
   {"reboot", cmdReboot, "restart the ESP32"},
 };
@@ -122,8 +114,6 @@ int len = 0;
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_R, OUTPUT); pinMode(LED_G, OUTPUT); pinMode(LED_B, OUTPUT);
-  cmdLed((char *)"off");
   tft.init();
   tft.setRotation(SCREEN_ROTATION);
   analogWrite(TFT_BL, 255);
