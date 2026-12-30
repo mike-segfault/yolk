@@ -1,15 +1,15 @@
-// Yolk: a tiny text terminal. Type commands in a serial monitor (115200 baud);
-// output goes to the screen and to the serial port.
+//serial in, screen and serial out
 #include <Arduino.h>
+#include <SD.h>
 #include <TFT_eSPI.h>
 #include "board.h"
 
 TFT_eSPI tft;
 
-// ---------- screen terminal ----------
-const int CW = 6, CH = 8;                // built-in font 1 cell size
-const int MAX_COLS = 53, MAX_ROWS = 30;  // 320/6, 240/8
-char screen[MAX_ROWS][MAX_COLS + 1];     // ~1.6 KB text buffer
+//screen terminal
+const int CW = 6, CH = 8; //font cell size
+const int MAX_COLS = 53, MAX_ROWS = 30; //320/6, 240/8
+char screen[MAX_ROWS][MAX_COLS + 1]; //text buffer
 int cols, rows, curRow = 0, curCol = 0;
 
 void drawRow(int r) {
@@ -20,7 +20,7 @@ void drawRow(int r) {
 void newLine() {
   curCol = 0;
   if (++curRow < rows) return;
-  // shortcut: full redraw on scroll (~30 ms), use hardware scroll if output gets heavy
+  //shortcut: full redraw, use hardware scroll if slow
   memmove(screen[0], screen[1], (rows - 1) * sizeof screen[0]);
   memset(screen[rows - 1], ' ', cols);
   curRow = rows - 1;
@@ -32,7 +32,7 @@ void putChar(char c) {
   if (c == '\r') return;
   if (c == '\n') { newLine(); return; }
   if (c == '\b') {
-    if (curCol == 0 && curRow > 0) { curRow--; curCol = cols; }  // typed line had wrapped
+    if (curCol == 0 && curRow > 0) { curRow--; curCol = cols; } //undo line wrap
     if (curCol > 0) { screen[curRow][--curCol] = ' '; drawRow(curRow); }
     return;
   }
@@ -59,7 +59,7 @@ void clearScreen() {
   tft.fillScreen(TFT_BLACK);
 }
 
-// ---------- commands ----------
+//commands
 void cmdHelp(char *);
 void cmdInfo(char *) {
   outf("Chip   : %s rev %d, %d cores, %d MHz\n", ESP.getChipModel(), ESP.getChipRevision(),
@@ -77,9 +77,45 @@ void cmdUptime(char *) {
 }
 void cmdClear(char *) { clearScreen(); }
 void cmdEcho(char *arg) { out(arg); out("\n"); }
-void cmdBright(char *arg) {  // bright 0-255
+//backlight 0-255
+void cmdBright(char *arg) {
   if (!*arg) { out("Usage: bright 0-255\n"); return; }
   analogWrite(TFT_BL, constrain(atoi(arg), 0, 255));
+}
+//mounts per command for card swaps, caller must unmount
+File openSD(const char *arg) {
+  if (!SD.begin(SD_CS)) { out("No SD card (FAT32 needed)\n"); return File(); }
+  File f = SD.open(*arg == '/' ? String(arg) : "/" + String(arg));
+  if (!f) out("Not found\n");
+  return f;
+}
+void cmdLs(char *arg) {
+  File dir = openSD(arg);
+  if (dir && !dir.isDirectory()) out("Not a directory\n");
+  else if (dir)
+    while (File f = dir.openNextFile()) {
+      if (f.isDirectory()) out("     <dir> ");
+      else outf("%10u ", (unsigned)f.size());
+      out(f.name()); out("\n");
+    }
+  dir.close();
+  SD.end();
+}
+void cmdCat(char *arg) {
+  if (!*arg) { out("Usage: cat <file>\n"); return; }
+  File f = openSD(arg);
+  if (f && f.isDirectory()) out("Is a directory\n");
+  else if (f) {
+    while (f.available() && Serial.read() != 'q') {
+      char c = f.read();
+      if (c == '\r') continue;
+      if (c == '\t') c = ' ';
+      putChar(c == '\n' || (c >= ' ' && c < 127) ? c : '.'); //hide control bytes
+    }
+    out("\n");
+  }
+  f.close();
+  SD.end();
 }
 void cmdReboot(char *) { out("Rebooting...\n"); delay(200); ESP.restart(); }
 
@@ -92,6 +128,8 @@ const Cmd cmds[] = {
   {"clear",  cmdClear,  "clear the screen"},
   {"echo",   cmdEcho,   "echo <text>"},
   {"bright", cmdBright, "bright 0-255 (backlight)"},
+  {"ls",     cmdLs,     "ls [dir] (SD card)"},
+  {"cat",    cmdCat,    "cat <file> (q stops)"},
   {"reboot", cmdReboot, "restart the ESP32"},
 };
 void cmdHelp(char *) {
@@ -108,7 +146,7 @@ void run(char *line) {
   outf("Unknown command: %s (type help)\n", line);
 }
 
-// ---------- main ----------
+//main
 char line[64];
 int len = 0;
 
@@ -129,7 +167,7 @@ void loop() {
   while (Serial.available()) {
     char c = Serial.read();
     if (c == '\r' || c == '\n') {
-      if (c == '\n' && len == 0) continue;  // skip LF after CR
+      if (c == '\n' && len == 0) continue; //skip lf after cr
       out("\n");
       line[len] = 0;
       run(line);

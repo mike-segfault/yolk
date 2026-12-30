@@ -20,6 +20,8 @@ Memory use: approximately 25 KB RAM, 340 KB flash.
 | `clear` | Clears the screen. |
 | `echo <text>` | Shows the text. |
 | `bright 0-255` | Sets the screen backlight. |
+| `ls [dir]` | Lists the files on the microSD card (FAT32). |
+| `cat <file>` | Shows a text file from the card. Push `q` to stop. |
 | `reboot` | Restarts the ESP32. |
 
 ## How to flash
