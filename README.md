@@ -6,6 +6,10 @@ The output shows on the screen and in the serial monitor.
 
 The name comes from the yellow board.
 
+![Yolk running help, mem, ls and cat in green text on a black screen](docs/screenshot.png)
+
+*Simulated screenshot*
+
 Board: ESP32-2432S028R ("Cheap Yellow Display", ILI9341 320x240).
 Memory use: approximately 25 KB RAM, 340 KB flash.
 
